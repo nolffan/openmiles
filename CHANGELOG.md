@@ -41,6 +41,17 @@ OpenMiles records notable changes using
   `AIL_primary_digital_driver`, which 5.0m dropped. Both games import
   `_AIL_set_sample_reverb@16`, so the 5.0 build did not load for them.
 
+### Fixed
+
+- The 3D provider path of Miles 5 and 6. `AIL_allocate_3D_sample_handle`
+  took its argument as a digital driver, but Miles 5 and 6 give it the
+  provider handle of `AIL_enumerate_3D_providers`; `AIL_open_3D_listener`
+  gave back the provider handle, which the 3D setters then wrote as a 3D
+  sample; and `AIL_set_3D_velocity_vector` took only a 3D sample. Shogo's
+  engine crashed when the player chose the OpenMiles 3D provider. The
+  provider now resolves to its digital driver, the listener is that
+  driver, and the velocity setter takes the listener too.
+
 ## [0.15.0] - 2026-12-25
 
 ### Changed
