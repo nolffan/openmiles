@@ -54,7 +54,7 @@ SOUNDINFO_ZIG = ROOT / "src" / "utils" / "soundinfo.zig"
 
 # Every value -Dmss-version accepts, as major*10+minor: the list mss.h
 # validates OPENMILES_MSS_VERSION against; compile_problems catches drift.
-SUPPORTED_VERSIONS = [30, 40, 50, 60, 61, 65, 66, 70, 80, 90]
+SUPPORTED_VERSIONS = [30, 40, 50, 51, 60, 61, 65, 66, 70, 80, 90]
 
 # Plausible consumer values naming no build (a nonexistent minor, past the
 # newest, an uninitialized define reading 0): each must fail to compile.

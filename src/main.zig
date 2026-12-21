@@ -272,7 +272,7 @@ comptime {
             .{ .name = "AIL_3D_update_position", .stack_size = 8, .ver = 50, .ver_max = 60 },
             .{ .name = "AIL_3D_auto_update_position", .stack_size = 8, .ver = 50, .ver_max = 60 },
             .{ .name = "AIL_get_DirectSound3D_info", .stack_size = 16, .ver_max = 39 },
-            .{ .name = "AIL_set_direct_buffer_control", .stack_size = 8, .ver_max = 50 },
+            .{ .name = "AIL_set_direct_buffer_control", .stack_size = 8, .ver_max = 51 },
             .{ .name = "AIL_start_sample_at", .stack_size = 8, .ver_max = 39 },
             .{ .name = "AIL_open_stream_ex", .stack_size = 16, .ver_max = 39 },
             .{ .name = "AIL_3D_sample_distances", .stack_size = 12, .ver = 60, .ver_max = 69 },
@@ -407,6 +407,18 @@ comptime {
             .{ .name = "RIB_set_provider_user_data", .stack_size = 12, .ver = 50 },
             .{ .name = "RIB_find_file_dec_provider", .stack_size = 20, .ver = 61 },
             .{ .name = "RIB_find_provider", .stack_size = 12, .ver = 60 },
+            // The early 5.0 releases (5.0f, 5.0h: Shogo and Blood II ship them)
+            // also export the 6.0/6.1 reverb group and primary_digital_driver,
+            // which 5.0m and 5.0r dropped. -Dmss-version=5.0f (51) adds them to
+            // the 5.0 surface; 51 is that surface's code, not a release number.
+            .{ .name = "AIL_sample_reverb", .stack_size = 16, .ver = 51, .ver_max = 51 },
+            .{ .name = "AIL_set_sample_reverb", .stack_size = 16, .ver = 51, .ver_max = 51 },
+            .{ .name = "AIL_stream_reverb", .stack_size = 16, .ver = 51, .ver_max = 51 },
+            .{ .name = "AIL_set_stream_reverb", .stack_size = 16, .ver = 51, .ver_max = 51 },
+            .{ .name = "AIL_quick_set_reverb", .stack_size = 16, .ver = 51, .ver_max = 51 },
+            .{ .name = "AIL_DLS_get_reverb", .stack_size = 16, .ver = 51, .ver_max = 51 },
+            .{ .name = "AIL_DLS_set_reverb", .stack_size = 16, .ver = 51, .ver_max = 51 },
+            .{ .name = "AIL_primary_digital_driver", .stack_size = 4, .ver = 51, .ver_max = 51 },
             // Digital driver extras
             .{ .name = "AIL_primary_digital_driver", .stack_size = 4, .ver = 60 },
             .{ .name = "AIL_digital_CPU_percent", .stack_size = 4, .ver = 50 },

@@ -212,6 +212,7 @@ REF_ENTRIES=(
   '3|references/MSS-3.x/3.6a-mss32.dll'
   '4|references/MSS-4.x/4.0g-Mss32.dll'
   '5|references/MSS-5.x/5.0b-mss32.DLL'
+  '5.0f|references/MSS-5.x/5.0f-mss32.dll'
   '6.1|references/MSS-6.1/6.1d-mss32.dll'
   '6.5|references/MSS-6.5/6.5h-mss32.dll'
   '7|references/MSS-7.x/7.0k-mss32.dll'
@@ -219,7 +220,7 @@ REF_ENTRIES=(
   '9|references/MSS-9.x/9.1d-mss32.dll'
 )
 
-VERSIONS=(3 4 5 6.1 6.5 7 8 9)
+VERSIONS=(3 4 5 5.0f 6.1 6.5 7 8 9)
 
 # Accepted -Dmss-version values with no reference DLL. Each reason says what
 # the gates prove for that build; their only gate is scripts/check_header.py
