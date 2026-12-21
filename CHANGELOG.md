@@ -18,8 +18,8 @@ OpenMiles records notable changes using
   already-released tags to preserve archives and `SHA256SUMS`. Ship fixes as
   new versions.
 - Compatibility is per `-Dmss-version`. Swept builds
-  (`scripts/check_all_versions.sh`: `3`, `4`, `5`, `6.1`, `6.5`, `7`, `8`,
-  `9`) match reference `mss32.dll` with zero missing exports; lower counts
+  (`scripts/check_all_versions.sh`: `3`, `4`, `5`, `5.0f`, `6.1`, `6.5`, `7`,
+  `8`, `9`) match reference `mss32.dll` with zero missing exports; lower counts
   break compatibility and must be listed under **Breaking**. `6`/`6.6` (66)
   and `6.0` (60) lack reference DLLs; `scripts/check_header.py` checks them
   against the export table and `scripts/check_versions.py` requires every
@@ -32,6 +32,14 @@ OpenMiles records notable changes using
   **Breaking** entry.
 
 ## [Unreleased]
+
+### Added
+
+- `-Dmss-version=5.0f`: the export table of the early Miles 5.0 releases
+  (5.0f, 5.0h), as Shogo and Blood II ship them. It is the 5.0 surface plus
+  the reverb group (`AIL_set_sample_reverb` and six others) and
+  `AIL_primary_digital_driver`, which 5.0m dropped. Both games import
+  `_AIL_set_sample_reverb@16`, so the 5.0 build did not load for them.
 
 ## [0.15.0] - 2026-12-25
 

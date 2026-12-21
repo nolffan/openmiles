@@ -105,7 +105,7 @@ option:
 zig build -Dtarget=x86-windows -Doptimize=ReleaseFast -Dmss-version=5
 ```
 
-`-Dmss-version=<3|4|5|6|6.0|6.1|6.5|6.6|7|8|9>` (default `9`) selects which Miles
+`-Dmss-version=<3|4|5|5.0f|6|6.0|6.1|6.5|6.6|7|8|9>` (default `9`) selects which Miles
 release the export table mimics. `6` and `6.6` are the same build (both encode
 66); the other values are distinct. Each swept value reproduces that
 version's reference `mss32.dll` export table with **zero missing decorated
@@ -120,6 +120,7 @@ arities).
 | 3 | Core, Digital, Sample, Streaming, MIDI, Redbook, Timer | 0 |
 | 4 | DLS API, millisecond positions, ADPCM, WAV and file-type probes, MIDI→XMI | 0 |
 | 5 | RIB/ASI plugin system + ASI compression, 3D audio | 0 |
+| 5.0f | The 5.0 surface plus the reverb group and `AIL_primary_digital_driver` of the early 5.0 releases (5.0f..5.0h), which 5.0m dropped | 0 |
 | 6.1 | Filter API maturity, Input API | 0 |
 | 6.5 | Low-pass cutoff controls, per-stream level and exclusion calls | 0 |
 | 7 | Unified 2D/3D sample API, master/speaker reverb, DSP stages | 0 |
@@ -129,7 +130,7 @@ arities).
 "Missing vs ref" counts decorated stdcall names in the reference `mss32.dll`
 that the build does not export. `scripts/check_all_versions.sh` measures it per
 major version by diffing decorated names parsed from the PE tables against the
-reference DLLs it lists (3.6a, 4.0g, 5.0b, 6.1d, 6.5h, 7.0k, 8.0e, 9.1d). Those
+reference DLLs it lists (3.6a, 4.0g, 5.0b, 5.0f, 6.1d, 6.5h, 7.0k, 8.0e, 9.1d). Those
 are proprietary Miles binaries, not committed; drop them under `references/` to
 run the sweep. Its verdict, not this table, is the parity claim: 0 missing and
 0 decoration mismatch for every version it covers.
@@ -301,7 +302,8 @@ so `-Izig-out/include` (or the unpack directory) is the only include path
 needed. Set `OPENMILES_MSS_VERSION` to the build you linked (default `90`, what
 `zig build` produces); the header declares only what that build exports, so a
 mismatched version fails at compile time instead of link time. Valid values
-are 30, 40, 50, 60, 61, 65, 66, 70, 80, and 90 (`major*10+minor`); any other is
+are 30, 40, 50, 51, 60, 61, 65, 66, 70, 80, and 90 (`major*10+minor`, except
+51, which is `5.0f`); any other is
 rejected by `#error` rather than read as "at least this version", which would
 silently select a declaration set no release has.
 

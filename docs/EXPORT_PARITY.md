@@ -13,8 +13,8 @@ non-PE input). `scripts/check_all_versions.sh [--strict]` sweeps all versions,
 writing the report to stdout and run info to stderr.
 
 Reference DLLs are gitignored (`references/`). Canonical sweep set
-(`REF_ENTRIES` in `scripts/check_all_versions.sh`): 3.6a, 4.0g, 5.0b, 6.1d,
-6.5h, 7.0k, 8.0e, 9.1d. Notes below diffed other point releases.
+(`REF_ENTRIES` in `scripts/check_all_versions.sh`): 3.6a, 4.0g, 5.0b, 5.0f,
+6.1d, 6.5h, 7.0k, 8.0e, 9.1d. Notes below diffed other point releases.
 `4.0h-mss32.dll` is byte-identical to 5.0h (version resource `5.0h`), not
 4.0; use 4.0g. 4.0d/4.0e match 4.0g; 4.0b only lacks
 `AIL_stream_ms_position` and `AIL_set_stream_ms_position`.
@@ -43,13 +43,21 @@ file is needed: Zig emits the bare name for cdecl.
 
 Each historical run below matched its representative mainline DLL (0 missing,
 0 decoration mismatch). For the live verdict, `scripts/check_all_versions.sh`
-checks `3`, `4`, `5`, `6.1`, `6.5`, `7`, `8` and `9` against its
-`REF_ENTRIES` (3.6a, 4.0g, 5.0b, 6.1d, 6.5h, 7.0k, 8.0e, 9.1d, see
-Tooling), reporting 0 missing and 0 decoration mismatch each. The historical
+checks `3`, `4`, `5`, `5.0f`, `6.1`, `6.5`, `7`, `8` and `9` against its
+`REF_ENTRIES` (3.6a, 4.0g, 5.0b, 5.0f, 6.1d, 6.5h, 7.0k, 8.0e, 9.1d,
+see Tooling), reporting 0 missing and 0 decoration mismatch each. The historical
 5.0m/5.0r and mainline 6.0 references are outside that sweep. The historical
 v4 row and result used `4.0h-mss32.dll`, which is 5.0h.
 
 - v5 vs `MSS-5.x/5.0m-mss32.dll` (also 5.0r): 0 / 0
+- 5.0f vs `MSS-5.x/5.0f-mss32.dll` (Blood II): 0 / 0. The early 5.0 releases
+  (5.0f, 5.0h) also export the 6.0/6.1 reverb group (`AIL_sample_reverb`,
+  `AIL_set_sample_reverb`, `AIL_stream_reverb`, `AIL_set_stream_reverb`,
+  `AIL_quick_set_reverb`, `AIL_DLS_get_reverb`, `AIL_DLS_set_reverb`) and
+  `AIL_primary_digital_driver`, which 5.0m dropped. Shogo and Blood II import
+  `_AIL_set_sample_reverb@16`, so a v5 build does not load for them.
+  `-Dmss-version=5.0f` (code 51) is v5 with these eight. 5.0h also exports the
+  filter and input calls; 5.0f does not, and no game known here imports them.
 - v6 vs `MSS-6.0/6.0m-mss32.dll` (also 6.0k): 0 / 0
 - v7 vs `MSS-7.x/ragnarok-online-redist/mss32.dll`: 0 / 0
 - v8 vs `MSS-8.x/8.0j-mss32.dll`: 0 / 0
