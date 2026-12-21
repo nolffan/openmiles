@@ -55,6 +55,15 @@ All notable changes to OpenMiles are recorded here. The format follows
 
 ### Fixed
 
+- The 3D provider path of Miles 5 and 6. `AIL_allocate_3D_sample_handle`
+  took its argument as a digital driver, but Miles 5 and 6 give it the
+  provider handle of `AIL_enumerate_3D_providers`; `AIL_open_3D_listener`
+  gave back the provider handle, which the 3D setters then wrote as a 3D
+  sample; and `AIL_set_3D_velocity_vector` took only a 3D sample. Shogo's
+  engine crashed when the player chose the OpenMiles 3D provider. The
+  provider now resolves to its digital driver, the listener is that
+  driver, and the velocity setter takes the listener too.
+
 - `AIL_init_sample` keeps a reused handle's user data, as Miles 6.0i does,
   instead of zeroing it. A game that stores its own record in a slot when it
   allocates the handle and reads it back when a sound ends lost that record

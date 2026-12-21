@@ -19,9 +19,18 @@ pub fn AIL_enumerate_3D_providers(next: *?*anyopaque, handle: *?*Provider, name:
     handle.* = null;
     return 0;
 }
-pub fn AIL_allocate_3D_sample_handle(driver_opt: ?*DigitalDriver) callconv(.winapi) ?*anyopaque {
-    const driver = driver_opt orelse return null;
-    log("AIL_allocate_3D_sample_handle(driver={*})\n", .{driver});
+// AIL_allocate_3D_sample_handle(HPROVIDER lib): Miles 5 and 6 take the 3D
+// provider that AIL_enumerate_3D_providers gave, not a digital driver (the
+// LithTech 1.0 engine: Shogo, Blood II). The provider's sample plays on the
+// driver that providerDriver resolves; a driver handle still resolves to
+// itself.
+pub fn AIL_allocate_3D_sample_handle(lib: ?*anyopaque) callconv(.winapi) ?*anyopaque {
+    const p = lib orelse return null;
+    const driver = providerDriver(p) orelse {
+        openmiles.setLastError("No digital driver for 3D sample");
+        return null;
+    };
+    log("AIL_allocate_3D_sample_handle(lib={*}, driver={*})\n", .{ p, driver });
     const s = openmiles.Sample3D.init(driver) catch |err| {
         log("Error: {any}\n", .{err});
         openmiles.setLastError("Failed to allocate 3D sample handle");
@@ -479,6 +488,11 @@ pub fn AIL_update_3D_position(s: ?*anyopaque, dt: f32) callconv(.winapi) void {
 }
 pub fn AIL_set_3D_velocity_vector(s: ?*anyopaque, x: f32, y: f32, z: f32) callconv(.winapi) void {
     const p = s orelse return;
+    if (openmiles.isKnownDriver(p)) {
+        const dig: *DigitalDriver = @ptrCast(@alignCast(p));
+        dig.setListenerVelocity(x, y, z);
+        return;
+    }
     const sample: *openmiles.Sample3D = @ptrCast(@alignCast(p));
     sample.setVelocity(x, y, z);
 }
@@ -560,8 +574,13 @@ pub fn AIL_3D_auto_update_position(obj: ?*anyopaque, enable: i32) callconv(.wina
 pub fn AIL_close_3D_provider(handle: *anyopaque) callconv(.winapi) void {
     _ = handle; // Driver lifetime managed by AIL_close_digital_driver
 }
+// The listener is the provider's digital driver: the 3D setters and getters
+// (AIL_set_3D_position, AIL_3D_orientation, ...) take a known driver as the
+// listener. Returning the provider handle itself made them write the
+// provider as if it were a Sample3D.
 pub fn AIL_open_3D_listener(provider: *anyopaque) callconv(.winapi) ?*anyopaque {
-    return provider;
+    const dig = providerDriver(provider) orelse return null;
+    return @ptrCast(dig);
 }
 pub fn AIL_close_3D_listener(listener: *anyopaque) callconv(.winapi) void {
     _ = listener;
