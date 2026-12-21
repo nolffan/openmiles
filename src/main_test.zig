@@ -15768,3 +15768,35 @@ test "closing a digital driver orphans playing samples until released" {
     try testing.expect(stopped.status() != .playing_but_released);
     stopped.deinit();
 }
+
+test "a Miles 5/6 3D provider handle allocates samples and opens the listener on its driver" {
+    // Miles 5 and 6 take the HPROVIDER from AIL_enumerate_3D_providers in
+    // AIL_allocate_3D_sample_handle and AIL_open_3D_listener, and the
+    // listener in the 3D setters (the LithTech 1.0 engine: Shogo, Blood II).
+    // The provider handle is not the driver: it resolves to the driver.
+    const drv = try openmiles.DigitalDriver.init(testing.allocator, 44100, 16, 2);
+    defer drv.deinit();
+    openmiles.setLastDigitalDriver(drv);
+    defer openmiles.setLastDigitalDriver(null);
+    var token: u64 = 0;
+    const prov: *anyopaque = @ptrCast(&token);
+
+    const h3 = api_3d.AIL_allocate_3D_sample_handle(prov) orelse return error.NoSample;
+    api_3d.AIL_release_3D_sample_handle(h3);
+
+    const lis = api_3d.AIL_open_3D_listener(prov) orelse return error.NoListener;
+    try testing.expectEqual(@as(*anyopaque, @ptrCast(drv)), lis);
+    api_3d.AIL_set_3D_position(lis, 1, 2, 3);
+    api_3d.AIL_set_3D_velocity_vector(lis, 4, 5, 6);
+    api_3d.AIL_set_3D_orientation(lis, 0, 0, 1, 0, 1, 0);
+    var x: f32 = 0;
+    var y: f32 = 0;
+    var z: f32 = 0;
+    api_3d.AIL_3D_position(lis, &x, &y, &z);
+    try testing.expectApproxEqAbs(@as(f32, 1.0), x, 0.001);
+    try testing.expectApproxEqAbs(@as(f32, 3.0), z, 0.001);
+    api_3d.AIL_3D_velocity(lis, &x, &y, &z);
+    try testing.expectApproxEqAbs(@as(f32, 4.0), x, 0.001);
+    try testing.expectApproxEqAbs(@as(f32, 6.0), z, 0.001);
+    api_3d.AIL_close_3D_listener(lis);
+}
