@@ -7,7 +7,8 @@ const std = @import("std");
 /// reproduce, and the list is short enough to read as a table.
 const mss_version_map = [_]struct { k: []const u8, v: u16 }{
     .{ .k = "3", .v = 30 },   .{ .k = "4", .v = 40 },
-    .{ .k = "5", .v = 50 },   .{ .k = "6", .v = 66 },
+    .{ .k = "5", .v = 50 },   .{ .k = "5.0f", .v = 51 },
+    .{ .k = "6", .v = 66 },
     .{ .k = "6.0", .v = 60 }, .{ .k = "6.1", .v = 61 },
     .{ .k = "6.5", .v = 65 }, .{ .k = "6.6", .v = 66 },
     .{ .k = "7", .v = 70 },   .{ .k = "8", .v = 80 },
@@ -226,7 +227,9 @@ pub fn build(b: *std.Build) void {
     // Target MSS version: gates which API groups are compiled/exported so the
     // DLL is ABI-shaped like a specific Miles release. Encoded major*10+minor:
     // 30=3.x, 40=4.x, 50=5.x, 60=6.0, 61=6.1, 65=6.5, 66=6.6, 70=7.x, 80=8.x,
-    // 90=9.x (default 9, the newest).
+    // 90=9.x (default 9, the newest). 51 is the one exception to the
+    // encoding: the early 5.0 surface (5.0f..5.0h), which is 5.x plus the
+    // reverb group that 5.0m dropped; no Miles 5.1 exists.
     // The accepted values are listed once, in mss_version_map, and rendered
     // from it for both the --help text and the rejection message. A version
     // that could be added to the map without either of those naming it is a

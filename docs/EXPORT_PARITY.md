@@ -17,7 +17,7 @@ stderr, so piping stdout into a reader still yields a well-formed table.
 
 Reference DLLs are not committed (`references/` is gitignored). The canonical
 per-version set the sweep uses is the `REF` map in
-`scripts/check_all_versions.sh`: 3.6a, 4.0h, 5.0b, 6.1d, 6.5h, 7.0k, 8.0e,
+`scripts/check_all_versions.sh`: 3.6a, 4.0h, 5.0b, 5.0f, 6.1d, 6.5h, 7.0k, 8.0e,
 9.1d. Other point releases appear in the historical notes below, where a
 different DLL was diffed against.
 
@@ -48,6 +48,14 @@ Against a representative mainline DLL for each major version the export tables
 match exactly (0 missing, 0 decoration mismatch):
 
 - v5 vs `MSS-5.x/5.0m-mss32.dll` (also 5.0r): 0 / 0
+- 5.0f vs `MSS-5.x/5.0f-mss32.dll` (Blood II): 0 / 0. The early 5.0 releases
+  (5.0f, 5.0h) also export the 6.0/6.1 reverb group (`AIL_sample_reverb`,
+  `AIL_set_sample_reverb`, `AIL_stream_reverb`, `AIL_set_stream_reverb`,
+  `AIL_quick_set_reverb`, `AIL_DLS_get_reverb`, `AIL_DLS_set_reverb`) and
+  `AIL_primary_digital_driver`, which 5.0m dropped. Shogo and Blood II import
+  `_AIL_set_sample_reverb@16`, so a v5 build does not load for them.
+  `-Dmss-version=5.0f` (code 51) is v5 with these eight. 5.0h exports also the
+  filter and input calls; 5.0f does not, and no game known here imports them.
 - v6 vs `MSS-6.0/6.0m-mss32.dll` (also 6.0k): 0 / 0
 - v7 vs `MSS-7.x/ragnarok-online-redist/mss32.dll`: 0 / 0
 - v8 vs `MSS-8.x/8.0j-mss32.dll`: 0 / 0

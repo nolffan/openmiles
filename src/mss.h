@@ -40,6 +40,7 @@
 #if OPENMILES_MSS_VERSION != 30 && \
     OPENMILES_MSS_VERSION != 40 && \
     OPENMILES_MSS_VERSION != 50 && \
+    OPENMILES_MSS_VERSION != 51 && \
     OPENMILES_MSS_VERSION != 60 && \
     OPENMILES_MSS_VERSION != 61 && \
     OPENMILES_MSS_VERSION != 65 && \
@@ -47,7 +48,7 @@
     OPENMILES_MSS_VERSION != 70 && \
     OPENMILES_MSS_VERSION != 80 && \
     OPENMILES_MSS_VERSION != 90
-#error "OPENMILES_MSS_VERSION must be one of 30, 40, 50, 60, 61, 65, 66, 70, 80, 90 (major*10+minor); it selects a -Dmss-version build, default 9 (90)"
+#error "OPENMILES_MSS_VERSION must be one of 30, 40, 50, 51, 60, 61, 65, 66, 70, 80, 90 (major*10+minor); it selects a -Dmss-version build, default 9 (90)"
 #endif
 
 #define MSS_AT_LEAST(v) (OPENMILES_MSS_VERSION >= (v))

@@ -54,7 +54,7 @@ ROOT_ZIG = ROOT / "src" / "root.zig"
 # Every value -Dmss-version accepts, encoded as major*10+minor. The list
 # mss.h validates OPENMILES_MSS_VERSION against, so a version added to one and
 # not the other is caught by compile_problems rather than by a caller.
-SUPPORTED_VERSIONS = [30, 40, 50, 60, 61, 65, 66, 70, 80, 90]
+SUPPORTED_VERSIONS = [30, 40, 50, 51, 60, 61, 65, 66, 70, 80, 90]
 
 # Values a consumer can plausibly write that name no build: a minor release
 # that does not exist, a version past the newest, an uninitialized define

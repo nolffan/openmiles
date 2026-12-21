@@ -26,7 +26,7 @@ All notable changes to OpenMiles are recorded here. The format follows
   replace the archive a consumer has already fetched and recorded against
   `SHA256SUMS`. A fix to a published release ships as a new version.
 - Compatibility is per `-Dmss-version`, not per OpenMiles release. Each value
-  swept by `scripts/check_all_versions.sh` (`3`, `4`, `5`, `6.1`, `6.5`, `7`,
+  swept by `scripts/check_all_versions.sh` (`3`, `4`, `5`, `5.0f`, `6.1`, `6.5`, `7`,
   `8`, `9`) reproduces its reference `mss32.dll` export table with zero missing
   exports, so an OpenMiles release that keeps those counts is a drop-in
   replacement for the same game set as the previous one. A release that changes
@@ -44,6 +44,14 @@ All notable changes to OpenMiles are recorded here. The format follows
   Breaking section naming the version it affects.
 
 ## [Unreleased]
+
+### Added
+
+- `-Dmss-version=5.0f`: the export table of the early Miles 5.0 releases
+  (5.0f, 5.0h), as Shogo and Blood II ship them. It is the 5.0 surface plus
+  the reverb group (`AIL_set_sample_reverb` and six others) and
+  `AIL_primary_digital_driver`, which 5.0m dropped. Both games import
+  `_AIL_set_sample_reverb@16`, so the 5.0 build did not load for them.
 
 ### Fixed
 
