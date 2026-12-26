@@ -1278,6 +1278,10 @@ pub const DigitalDriver = struct {
     }
 
     pub fn loadAllAsi(self: *DigitalDriver, redist_dir: []const u8) void {
+        if (!root.plugin_scan) {
+            log("loadAllAsi: '{s}' not scanned (built with -Dplugin-scan=false)\n", .{redist_dir});
+            return;
+        }
         const alloc = self.allocator;
         const names = root.sortedPluginNames(alloc, redist_dir) catch |err| {
             log("loadAllAsi: failed to open directory '{s}': {any}\n", .{ redist_dir, err });

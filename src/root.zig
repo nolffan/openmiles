@@ -70,6 +70,9 @@ pub const ceilings = @import("utils/ceilings.zig");
 
 /// Target MSS version (major*10+minor, e.g. 66 = 6.6), selected via -Dmss-version.
 pub const mss_version: u16 = @import("build_options").mss_version;
+/// `-Dplugin-scan`: false makes every directory scan find no plugin. A plugin
+/// the game names itself (RIB_load_provider_library) still loads.
+pub const plugin_scan: bool = @import("build_options").plugin_scan;
 /// First MSS version with RIB, and so with external plugins (.asi, .m3d,
 /// .flt): the 3.6a, 4.0b and 4.0g DLLs contain no RIB symbol or plugin
 /// extension string, so builds below it never scan for plugin DLLs.
@@ -602,6 +605,10 @@ pub fn freePluginNames(allocator: std.mem.Allocator, names: *const std.ArrayList
 }
 
 pub fn loadApplicationProviders(dir: []const u8) i32 {
+    if (!plugin_scan) {
+        log("loadApplicationProviders: '{s}' not scanned (built with -Dplugin-scan=false)\n", .{dir});
+        return 0;
+    }
     const alloc = global_allocator.*;
     var count: i32 = 0;
     const names = sortedPluginNames(alloc, dir) catch |err| {

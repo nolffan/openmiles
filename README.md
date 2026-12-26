@@ -83,6 +83,9 @@ Still silent? [Turn on the debug log](#debug-logging) and read
   own `Mssogg.asi` supplements it for samples, but never takes over
   `AIL_open_stream`, so streamed Ogg files stay silent.
 - **v3 and v4 builds load no plugins.** RIB first ships in 5.0.
+  `-Dplugin-scan=false` gives a later version the same: the directory scans
+  load nothing, for a game that must ignore the plugins of a retail install
+  it is unpacked over.
 - **Filtering is low-pass only.**
 - **Some calls are stand-ins.** Per-object processor callbacks are stored but
   not invoked, `AIL_auto_service_stream` is a no-op, and some Windows and

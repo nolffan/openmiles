@@ -3647,6 +3647,17 @@ test "RIB plugin loading registers the mock provider's interface end to end" {
     try testing.expect(found_engine);
 }
 
+test "a directory scan loads plugins only with -Dplugin-scan" {
+    // Run with -Dplugin-scan=false too: a game built so must not load the
+    // plugins of the retail install it was unpacked over.
+    try requireMockPlugin();
+    _ = openmiles.loadApplicationProviders(mock_plugin_dir);
+    const scratch: openmiles.fs_compat.PathScratch = .init();
+    defer scratch.deinit();
+    const resolved = openmiles.fs_compat.maybeResolveCaseInsensitivePath(mock_plugin_path, scratch.buf) orelse mock_plugin_path;
+    try testing.expectEqual(openmiles.plugin_scan, openmiles.isPluginLoadedAnywhere(&.{}, resolved));
+}
+
 test "library code keeps no longest-path buffer on the stack" {
     // `std.fs.max_path_bytes` is 96 KiB on Windows (192 KiB as UTF-16), and a
     // 32-bit game's main thread has a 1 MiB stack: a plugin scan nesting such

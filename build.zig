@@ -845,6 +845,9 @@ pub fn build(b: *std.Build) void {
         std.debug.print("       valid values: {s}\n", .{mss_version_help});
         std.process.exit(2);
     };
+    // For a game that needs no plugin and may run in a directory with a
+    // retail game's own: off, no directory is scanned for .asi/.m3d/.flt.
+    const plugin_scan = b.option(bool, "plugin-scan", "Load the .asi/.m3d/.flt plugins of the game and redist directories (default true)") orelse true;
     // Run only tests whose name contains this substring: the edit-test loop
     // for one test (the full suite takes minutes). A filter naming no test is
     // rejected: zig exits 0 on a zero-test run, so a typo would read as a pass.
@@ -870,6 +873,7 @@ pub fn build(b: *std.Build) void {
 
     const build_opts = b.addOptions();
     build_opts.addOption(u16, "mss_version", mss_version);
+    build_opts.addOption(bool, "plugin_scan", plugin_scan);
     build_opts.addOption(bool, "log_by_default", true);
     build_opts.addOption([]const u8, "version", projectVersion(b));
     const build_opts_mod = build_opts.createModule();
@@ -880,6 +884,7 @@ pub fn build(b: *std.Build) void {
     // engine trace. OPENMILES_DEBUG=1 still turns it on.
     const test_opts = b.addOptions();
     test_opts.addOption(u16, "mss_version", mss_version);
+    test_opts.addOption(bool, "plugin_scan", plugin_scan);
     test_opts.addOption(bool, "log_by_default", false);
     test_opts.addOption([]const u8, "version", projectVersion(b));
     const test_opts_mod = test_opts.createModule();

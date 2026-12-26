@@ -40,6 +40,9 @@ OpenMiles records notable changes using
   the reverb group (`AIL_set_sample_reverb` and six others) and
   `AIL_primary_digital_driver`, which 5.0m dropped. Both games import
   `_AIL_set_sample_reverb@16`, so the 5.0 build did not load for them.
+- `-Dplugin-scan=false` builds a DLL that does not load the `.asi`, `.m3d`
+  and `.flt` files it finds in the game and redist directories. The default
+  is unchanged.
 
 ### Fixed
 
