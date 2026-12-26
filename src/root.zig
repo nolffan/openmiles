@@ -627,8 +627,9 @@ pub fn loadApplicationProviders(dir: []const u8) i32 {
             // the driver's own list, then pass the same directory to
             // RIB_load_application_providers, which the application list alone
             // misses.
-            var resolved_buf: [std.fs.max_path_bytes]u8 = undefined;
-            const resolved = fs_compat.maybeResolveCaseInsensitivePath(full_path, &resolved_buf) orelse full_path;
+            const scratch: fs_compat.PathScratch = .init();
+            defer scratch.deinit();
+            const resolved = fs_compat.maybeResolveCaseInsensitivePath(full_path, scratch.buf) orelse full_path;
             // driverPluginLoaded reads both lists under provider_mutex, so
             // no per-file snapshot allocation is needed.
             const already_loaded = blk: {
@@ -749,8 +750,9 @@ pub fn driverPluginLoaded(driver: *DigitalDriver, path: []const u8) bool {
 /// unloads the module, and a provider whose last open is gone is unloaded
 /// instead of handed out again.
 pub fn findLoadedProviderByPath(path: []const u8) ?*Provider {
-    var resolved_buf: [std.fs.max_path_bytes]u8 = undefined;
-    const resolved = fs_compat.maybeResolveCaseInsensitivePath(path, &resolved_buf) orelse path;
+    const scratch: fs_compat.PathScratch = .init();
+    defer scratch.deinit();
+    const resolved = fs_compat.maybeResolveCaseInsensitivePath(path, scratch.buf) orelse path;
     provider_mutex.lockUncancelable(io);
     // The driver's list is read under this lock too (see unpublishProvider),
     // so a free on another thread cannot unload the module between the search

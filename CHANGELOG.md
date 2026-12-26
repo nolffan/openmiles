@@ -51,6 +51,12 @@ OpenMiles records notable changes using
   engine crashed when the player chose the OpenMiles 3D provider. The
   provider now resolves to its digital driver, the listener is that
   driver, and the velocity setter takes the listener too.
+- A plugin scan no longer overflows a game's 1 MiB main stack on Windows.
+  The longest-path buffers of the scan, the plugin load, the
+  case-insensitive path lookup and the whole-file write (96 to 192 KiB each)
+  are on the heap. Since the 0.14 line `AIL_startup` needed 1053 KB of stack
+  when the game directory held an `.asi`, `.m3d` or `.flt` file, so Aliens
+  vs. Predator 2 stopped at start with a stack overflow (0xc00000fd).
 
 ## [0.15.0] - 2026-12-25
 

@@ -406,12 +406,11 @@ pub const MidiDriver = struct {
     /// dropped the record), so repeat loads match on the name.
     fn soundfontFromFilename(self: *const MidiDriver, filename: []const u8) ?*tsf.tsf {
         if (self.soundfont_path == null) return null;
-        // Resolve into a stack buffer: this runs on every repeat load, and a
-        // heap dupe + free per call is churn. A name that does not fit or
-        // cannot be resolved is compared verbatim, which is what the resolver
-        // returns for it anyway.
-        var resolved_buf: [std.fs.max_path_bytes]u8 = undefined;
-        const resolved = fs_compat.maybeResolveCaseInsensitivePath(filename, &resolved_buf) orelse filename;
+        // A name that does not fit or cannot be resolved is compared verbatim,
+        // which is what the resolver returns for it anyway.
+        const scratch: fs_compat.PathScratch = .init();
+        defer scratch.deinit();
+        const resolved = fs_compat.maybeResolveCaseInsensitivePath(filename, scratch.buf) orelse filename;
         // A match keeps the bank: the earlier load's handle is still live.
         const p = self.soundfont_path orelse return null;
         if (!fs_compat.pathEql(p, resolved)) return null;

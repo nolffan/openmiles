@@ -3647,6 +3647,38 @@ test "RIB plugin loading registers the mock provider's interface end to end" {
     try testing.expect(found_engine);
 }
 
+test "library code keeps no longest-path buffer on the stack" {
+    // `std.fs.max_path_bytes` is 96 KiB on Windows (192 KiB as UTF-16), and a
+    // 32-bit game's main thread has a 1 MiB stack: a plugin scan nesting such
+    // buffers overflowed it. Checked in the source, since the depth shows only
+    // on Windows, in an optimized build: unoptimized std file calls alone take
+    // more than 1 MiB there. Tests in a file follow its library code.
+    var dir = try std.Io.Dir.cwd().openDir(openmiles.io, "src", .{ .iterate = true });
+    defer dir.close(openmiles.io);
+    var walker = try dir.walk(testing.allocator);
+    defer walker.deinit();
+    var scanned: usize = 0;
+    var found: usize = 0;
+    while (try walker.next(openmiles.io)) |entry| {
+        if (entry.kind != .file or !std.mem.endsWith(u8, entry.path, ".zig")) continue;
+        if (std.mem.endsWith(u8, entry.path, "_test.zig")) continue;
+        const source = try dir.readFileAlloc(openmiles.io, entry.path, testing.allocator, .unlimited);
+        defer testing.allocator.free(source);
+        const library = source[0 .. std.mem.indexOf(u8, source, "\ntest \"") orelse source.len];
+        scanned += 1;
+        var lines = std.mem.splitScalar(u8, library, '\n');
+        var number: usize = 0;
+        while (lines.next()) |line| {
+            number += 1;
+            if (std.mem.indexOf(u8, line, "[std.fs.max_path_bytes]") == null) continue;
+            std.debug.print("src/{s}:{d}: {s}\n", .{ entry.path, number, std.mem.trim(u8, line, " ") });
+            found += 1;
+        }
+    }
+    try testing.expect(scanned > 0);
+    try testing.expectEqual(@as(usize, 0), found);
+}
+
 test "a plugin loaded at a released provider's address still unloads" {
     // A heap hands a freed Provider's address to the next one; the release
     // record the first deinit left must not make the second deinit a no-op.

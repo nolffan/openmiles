@@ -347,10 +347,15 @@ const WindowsDynLib = struct {
     };
 
     pub fn open(path: []const u8) !DynLib {
-        var buf: [std.fs.max_path_bytes]u16 = undefined;
+        // Both wide buffers are on the heap: `std.fs.max_path_bytes` units
+        // are 192 KiB each, and a 32-bit game loads plugins on a main thread
+        // with a 1 MiB stack.
+        if (path.len >= std.fs.max_path_bytes) return error.NoSpaceLeft;
+        const buf = try std.heap.page_allocator.alloc(u16, path.len + 1);
+        defer std.heap.page_allocator.free(buf);
         // toWide's NoSpaceLeft (over-long path) and InvalidUtf8 are not a
         // missing file, so they propagate as is, not renamed FileNotFound.
-        const path_w = try wide.toWide(path, &buf);
+        const path_w = try wide.toWide(path, buf);
         // LoadLibraryExW's null covers three causes the caller must tell apart:
         // module absent, one of its imports absent (ERROR_MOD_NOT_FOUND with
         // the module on disk), or DllMain refused. Reporting all as
@@ -362,7 +367,8 @@ const WindowsDynLib = struct {
         // caller vetted, while cwd/PATH plants never do. LOAD_LIBRARY_SEARCH_USER_DIRS
         // is required for AddDllDirectory directories to be searched; without
         // it only system32 and the application directory apply.
-        var dir_buf: [std.fs.max_path_bytes]u16 = undefined;
+        const dir_buf = try std.heap.page_allocator.alloc(u16, std.fs.max_path_bytes);
+        defer std.heap.page_allocator.free(dir_buf);
         var cookie: ?*anyopaque = null;
         // A bare module name (`kernel32.dll`) is a search and adds no
         // directory. A path is loaded by its absolute form: the restricted
@@ -370,7 +376,7 @@ const WindowsDynLib = struct {
         // `redist` directory) is not found as given.
         var load_name: [*:0]const u16 = path_w.ptr;
         if (std.mem.findAny(u16, path_w, &.{ '\\', '/' }) != null) {
-            const full_len = GetFullPathNameW(path_w.ptr, @intCast(dir_buf.len), &dir_buf, null);
+            const full_len = GetFullPathNameW(path_w.ptr, @intCast(dir_buf.len), dir_buf.ptr, null);
             if (full_len == 0) {
                 const err = windows.GetLastError();
                 last_load_error = .{ .win32 = @backingInt(err), .name = @tagName(err) };
@@ -382,9 +388,9 @@ const WindowsDynLib = struct {
             const sep = std.mem.findLastAny(u16, dir_buf[0..full_len], &.{ '\\', '/' }).?;
             const saved = dir_buf[sep];
             dir_buf[sep] = 0;
-            cookie = AddDllDirectory(@ptrCast(&dir_buf));
+            cookie = AddDllDirectory(@ptrCast(dir_buf.ptr));
             dir_buf[sep] = saved;
-            load_name = @ptrCast(&dir_buf);
+            load_name = @ptrCast(dir_buf.ptr);
         }
         defer if (cookie) |c| {
             _ = RemoveDllDirectory(c);

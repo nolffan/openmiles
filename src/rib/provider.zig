@@ -232,8 +232,9 @@ pub const Provider = struct {
         const base = if (sep) |s| path[s + 1 ..] else path;
         const name = try allocator.dupeSentinel(u8, base, 0);
         errdefer allocator.free(name);
-        var resolved_buf: [std.fs.max_path_bytes]u8 = undefined;
-        const resolved_path = fs_compat.maybeResolveCaseInsensitivePath(path, &resolved_buf) orelse path;
+        const scratch: fs_compat.PathScratch = .init();
+        defer scratch.deinit();
+        const resolved_path = fs_compat.maybeResolveCaseInsensitivePath(path, scratch.buf) orelse path;
         // A load executes the file, so anything but a regular file at the
         // final component (a symlink redirecting execution outside the
         // directory a scan vetted, a FIFO/device on a filesystem that does

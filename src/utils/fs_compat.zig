@@ -45,12 +45,39 @@ const win = if (is_windows) struct {
     extern "kernel32" fn FindClose(hFindFile: HANDLE) callconv(.winapi) i32;
 } else struct {};
 
+/// A longest-path buffer for `maybeResolveCaseInsensitivePath`, on the heap.
+/// `std.fs.max_path_bytes` is 96 KiB on Windows, and a 32-bit game's main
+/// thread has a 1 MiB stack (the linker default): a plugin scan nesting such
+/// buffers overflowed it. Empty off Windows, where the resolver never writes,
+/// and when the allocation fails; the resolver then answers null and the
+/// caller keeps the path as given. Page-backed: the size is past the
+/// small-object classes of every allocator here.
+pub const PathScratch = struct {
+    buf: []u8,
+
+    pub fn init() PathScratch {
+        if (!is_windows) return .{ .buf = &.{} };
+        return .{ .buf = std.heap.page_allocator.alloc(u8, std.fs.max_path_bytes) catch &.{} };
+    }
+
+    pub fn deinit(self: PathScratch) void {
+        if (self.buf.len != 0) std.heap.page_allocator.free(self.buf);
+    }
+};
+
 /// The name as spelled on disk, component by component, or null for a
 /// non-Windows target, an empty or oversized name, a wildcard, or a component
 /// the directory walk cannot find.
 pub fn maybeResolveCaseInsensitivePath(path: []const u8, out_buf: []u8) ?[]const u8 {
     if (!is_windows or path.len == 0 or path.len >= out_buf.len) return null;
     if (std.mem.indexOfAny(u8, path, "*?") != null) return null;
+
+    // One query per component, never longer than out_buf plus a separator and
+    // a terminator. On the heap for the reason PathScratch gives.
+    const query_buf = std.heap.page_allocator.alloc(u8, out_buf.len) catch return null;
+    defer std.heap.page_allocator.free(query_buf);
+    const query_wbuf = std.heap.page_allocator.alloc(u16, out_buf.len) catch return null;
+    defer std.heap.page_allocator.free(query_wbuf);
 
     var out_len: usize = 0;
     var i: usize = 0;
@@ -88,7 +115,6 @@ pub fn maybeResolveCaseInsensitivePath(path: []const u8, out_buf: []u8) ?[]const
         const actual_component: []const u8 = if (std.mem.eql(u8, component, ".") or std.mem.eql(u8, component, ".."))
             component
         else blk: {
-            var query_buf: [std.fs.max_path_bytes]u8 = undefined;
             var query_len: usize = 0;
 
             if (out_len > 0) {
@@ -105,8 +131,7 @@ pub fn maybeResolveCaseInsensitivePath(path: []const u8, out_buf: []u8) ?[]const
             @memcpy(query_buf[query_len..][0..component.len], component);
             query_len += component.len;
 
-            var query_wbuf: [std.fs.max_path_bytes]u16 = undefined;
-            const query_w = wide.toWide(query_buf[0..query_len], &query_wbuf) catch return null;
+            const query_w = wide.toWide(query_buf[0..query_len], query_wbuf) catch return null;
 
             var find_data: win.WIN32_FIND_DATAW = undefined;
             const handle = win.FindFirstFileW(query_w.ptr, &find_data);
@@ -330,8 +355,11 @@ pub fn writeWholeFile(io: std.Io, path: []const u8, bytes: []const u8) !usize {
         error.FileNotFound => {},
         else => return err,
     }
-    var tmp_buf: [std.fs.max_path_bytes]u8 = undefined;
-    const tmp = try stagedName(path, &tmp_buf);
+    // Room for stagedName's 22-byte suffix; a longer result is no valid path.
+    // On the heap for the reason PathScratch gives.
+    const tmp_buf = try std.heap.page_allocator.alloc(u8, @min(path.len + 32, std.fs.max_path_bytes));
+    defer std.heap.page_allocator.free(tmp_buf);
+    const tmp = try stagedName(path, tmp_buf);
     const tmpf = try createFile(io, tmp, .{ .exclusive = true, .permissions = staged_permissions });
     const len = writeLength(path, bytes.len);
     tmpf.writeStreamingAll(io, bytes[0..len]) catch |err| {
@@ -390,8 +418,9 @@ pub fn openFile(io: std.Io, path: []const u8, options: std.Io.Dir.OpenFileOption
         if (!limits.isRegularKind(st.kind)) return error.NotRegularFile;
     } else |_| {}
     const file = (if (absolute) std.Io.Dir.openFileAbsolute(io, path, options) else std.Io.Dir.cwd().openFile(io, path, options)) catch |err| {
-        var resolved_buf: [std.fs.max_path_bytes]u8 = undefined;
-        const resolved = retryPath(path, &resolved_buf) orelse return err;
+        const scratch: PathScratch = .init();
+        defer scratch.deinit();
+        const resolved = retryPath(path, scratch.buf) orelse return err;
         const retry = (if (absolute) std.Io.Dir.openFileAbsolute(io, resolved, options) else std.Io.Dir.cwd().openFile(io, resolved, options)) catch |retry_err| {
             reportRetryFailure(path, err, resolved, retry_err);
             return retry_err;
@@ -427,8 +456,9 @@ pub fn openDir(io: std.Io, path: []const u8, options: std.Io.Dir.OpenOptions) !s
     if (fault) |f| if (f.open) |hook| if (hook(path)) |err| return err;
     const absolute = std.fs.path.isAbsolute(path);
     return (if (absolute) std.Io.Dir.openDirAbsolute(io, path, options) else std.Io.Dir.cwd().openDir(io, path, options)) catch |err| {
-        var resolved_buf: [std.fs.max_path_bytes]u8 = undefined;
-        const resolved = retryPath(path, &resolved_buf) orelse return err;
+        const scratch: PathScratch = .init();
+        defer scratch.deinit();
+        const resolved = retryPath(path, scratch.buf) orelse return err;
         return (if (absolute) std.Io.Dir.openDirAbsolute(io, resolved, options) else std.Io.Dir.cwd().openDir(io, resolved, options)) catch |retry_err| {
             reportRetryFailure(path, err, resolved, retry_err);
             return retry_err;
@@ -448,8 +478,9 @@ pub fn createFile(io: std.Io, path: []const u8, flags: std.Io.Dir.CreateFileOpti
     // carried it, so an absolute game path written through this seam
     // failed where the same relative spelling succeeded.
     return (if (absolute) std.Io.Dir.createFileAbsolute(io, path, flags) else std.Io.Dir.cwd().createFile(io, path, flags)) catch |err| {
-        var resolved_buf: [std.fs.max_path_bytes]u8 = undefined;
-        const resolved = retryPath(path, &resolved_buf) orelse return err;
+        const scratch: PathScratch = .init();
+        defer scratch.deinit();
+        const resolved = retryPath(path, scratch.buf) orelse return err;
         return (if (absolute) std.Io.Dir.createFileAbsolute(io, resolved, flags) else std.Io.Dir.cwd().createFile(io, resolved, flags)) catch |retry_err| {
             reportRetryFailure(path, err, resolved, retry_err);
             return retry_err;
@@ -469,8 +500,9 @@ pub fn createFileAbsolute(io: std.Io, path: []const u8, flags: std.Io.Dir.Create
     // PathAlreadyExists, so the retry cannot invent a name the caller did not
     // ask for.
     return std.Io.Dir.createFileAbsolute(io, path, flags) catch |err| {
-        var resolved_buf: [std.fs.max_path_bytes]u8 = undefined;
-        const resolved = retryPath(path, &resolved_buf) orelse return err;
+        const scratch: PathScratch = .init();
+        defer scratch.deinit();
+        const resolved = retryPath(path, scratch.buf) orelse return err;
         return std.Io.Dir.createFileAbsolute(io, resolved, flags) catch |retry_err| {
             reportRetryFailure(path, err, resolved, retry_err);
             return retry_err;
@@ -490,8 +522,9 @@ pub fn deleteFile(io: std.Io, path: []const u8) !void {
     if (fault) |f| if (f.remove) |hook| if (hook(path)) |err| return err;
     const absolute = std.fs.path.isAbsolute(path);
     return (if (absolute) std.Io.Dir.deleteFileAbsolute(io, path) else std.Io.Dir.cwd().deleteFile(io, path)) catch |err| {
-        var resolved_buf: [std.fs.max_path_bytes]u8 = undefined;
-        const resolved = retryPath(path, &resolved_buf) orelse return err;
+        const scratch: PathScratch = .init();
+        defer scratch.deinit();
+        const resolved = retryPath(path, scratch.buf) orelse return err;
         if (fault) |f| if (f.remove) |hook| if (hook(resolved)) |fault_err| return fault_err;
         return (if (absolute) std.Io.Dir.deleteFileAbsolute(io, resolved) else std.Io.Dir.cwd().deleteFile(io, resolved)) catch |retry_err| {
             reportRetryFailure(path, err, resolved, retry_err);
@@ -501,8 +534,9 @@ pub fn deleteFile(io: std.Io, path: []const u8) !void {
 }
 
 pub fn dupeResolvedPathZ(allocator: std.mem.Allocator, path: []const u8) ![:0]u8 {
-    var resolved_buf: [std.fs.max_path_bytes]u8 = undefined;
-    const resolved = maybeResolveCaseInsensitivePath(path, &resolved_buf) orelse path;
+    const scratch: PathScratch = .init();
+    defer scratch.deinit();
+    const resolved = maybeResolveCaseInsensitivePath(path, scratch.buf) orelse path;
     logResolvedPath(path, resolved);
     return try allocator.dupeSentinel(u8, resolved, 0);
 }

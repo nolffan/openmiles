@@ -1295,8 +1295,9 @@ pub const DigitalDriver = struct {
                 // One copy of a plugin per process: neither a rescan (second
                 // AIL_set_redist_directory, re-open) nor a directory startup
                 // already scanned may load a second copy.
-                var resolved_buf: [std.fs.max_path_bytes]u8 = undefined;
-                const resolved = fs_compat.maybeResolveCaseInsensitivePath(full_path, &resolved_buf) orelse full_path;
+                const scratch: fs_compat.PathScratch = .init();
+                defer scratch.deinit();
+                const resolved = fs_compat.maybeResolveCaseInsensitivePath(full_path, scratch.buf) orelse full_path;
                 // driverPluginLoaded reads this driver's list under
                 // provider_mutex (the lock adoptPlugin appends under), so
                 // no per-file snapshot allocation is needed.
